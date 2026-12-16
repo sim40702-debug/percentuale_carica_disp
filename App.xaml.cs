@@ -200,7 +200,7 @@ namespace BatterieInBarra
 
             // Controlla la posizione della barra ogni mezzo secondo
             // (e rimette le batterie davanti, se hai cliccato sulla barra di Windows)
-            DispatcherTimer timerPosizione = new DispatcherTimer();
+            timerPosizione = new DispatcherTimer();
             timerPosizione.Interval = TimeSpan.FromMilliseconds(500);
             timerPosizione.Tick += QuandoTimerPosizione;
             timerPosizione.Start();
@@ -790,6 +790,8 @@ namespace BatterieInBarra
             PosizionaBarra();
         }
 
+        DispatcherTimer timerPosizione;
+
         void PosizionaBarra()
         {
             InfoBarra info = Finestre.LeggiBarraWindows();
@@ -798,9 +800,21 @@ namespace BatterieInBarra
                 return;
             }
 
-            // Gioco o video a schermo intero: nascondiamo le batterie (e gli avvisi aspettano)
+            // Con la barra a scomparsa controlliamo più spesso, così le batterie
+            // spariscono e ricompaiono insieme alla barra (e non mezzo secondo dopo)
+            if (timerPosizione != null)
+            {
+                TimeSpan ogni = TimeSpan.FromMilliseconds(info.AScomparsa ? 100 : 500);
+                if (timerPosizione.Interval != ogni)
+                {
+                    timerPosizione.Interval = ogni;
+                }
+            }
+
+            // Gioco o video a schermo intero: nascondiamo le batterie (e gli avvisi aspettano).
+            // Barra a scomparsa nascosta: nascondiamo le batterie, ricompaiono quando torna su la barra
             schermoInteroAdesso = info.SchermoIntero;
-            if (info.SchermoIntero)
+            if (info.SchermoIntero || info.Nascosta)
             {
                 if (barra.IsVisible)
                 {

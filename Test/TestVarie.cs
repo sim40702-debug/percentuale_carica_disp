@@ -236,5 +236,36 @@ namespace BatterieInBarra.Test
                 Assert.NotEqual(uno, tre);
             }
         }
+
+        // ----- Barra a scomparsa -----
+
+        static Finestre.RECT Rettangolo(int sinistra, int alto, int destra, int basso)
+        {
+            Finestre.RECT r = new Finestre.RECT();
+            r.Left = sinistra;
+            r.Top = alto;
+            r.Right = destra;
+            r.Bottom = basso;
+            return r;
+        }
+
+        [Fact]
+        public void Capisce_se_la_barra_a_scomparsa_e_nascosta()
+        {
+            Finestre.RECT schermo = Rettangolo(0, 0, 1920, 1080);
+
+            // Barra in basso, visibile
+            Assert.True(Finestre.BarraDentroLoSchermo(Rettangolo(0, 1032, 1920, 1080), schermo));
+            // Barra in basso, nascosta: ne resta fuori quasi tutta
+            Assert.False(Finestre.BarraDentroLoSchermo(Rettangolo(0, 1078, 1920, 1126), schermo));
+            // Barra che sta scorrendo (a metà)
+            Assert.False(Finestre.BarraDentroLoSchermo(Rettangolo(0, 1056, 1920, 1104), schermo));
+            // Barra in alto, nascosta
+            Assert.False(Finestre.BarraDentroLoSchermo(Rettangolo(0, -46, 1920, 2), schermo));
+
+            // Secondo schermo a destra: la barra è dentro il suo schermo
+            Finestre.RECT secondo = Rettangolo(1920, 0, 4480, 1440);
+            Assert.True(Finestre.BarraDentroLoSchermo(Rettangolo(1920, 1392, 4480, 1440), secondo));
+        }
     }
 }

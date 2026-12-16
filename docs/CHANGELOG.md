@@ -5,6 +5,17 @@ La sezione della versione diventa la descrizione della release su GitHub.
 Per mettere una foto nella release scrivi nella sezione `![descrizione](immagini/nome.png)` (le foto stanno in `docs/immagini`):
 nella release compaiono solo le foto scritte lì.
 
+## 0.5.3 — 16/12/2026 (barra a scomparsa)
+- **Barra delle applicazioni a scomparsa sistemata**: se in Windows hai scelto "Nascondi automaticamente la barra
+  delle applicazioni", quando la barra si nascondeva le batterie restavano sospese sopra le finestre.
+  Adesso spariscono insieme alla barra e ricompaiono quando la barra torna su.
+- Con la barra a scomparsa la posizione viene controllata più spesso, così le batterie seguono la barra senza ritardo.
+
+**English**
+- **Auto-hide taskbar fixed**: if you turned on "Automatically hide the taskbar" in Windows, the batteries stayed
+  floating over your windows when the taskbar hid. Now they hide together with the taskbar and come back when it shows up.
+- With the auto-hide taskbar the position is checked more often, so the batteries follow the taskbar without delay.
+
 ## 0.5.2 — 16/12/2026 (parte sempre all'accensione del PC)
 - **All'accensione del PC l'app a volte non funzionava**: se il Bluetooth di Windows non era ancora pronto,
   la lettura delle batterie poteva restare ferma per sempre. Adesso dopo 90 secondi riprova da sola.

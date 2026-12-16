@@ -20,6 +20,8 @@ namespace BatterieInBarra
         public int InizioIcone;     // dove iniziano le icone vicino all'orologio
         public double Scala;        // zoom dello schermo (1 = 100%, 1.5 = 150%...)
         public bool SchermoIntero;  // c'è un gioco o un video a schermo intero?
+        public bool AScomparsa;     // la barra si nasconde da sola? ("Nascondi automaticamente la barra")
+        public bool Nascosta;       // la barra a scomparsa adesso è nascosta (o sta scorrendo)
     }
 
     public static class Finestre
@@ -83,6 +85,20 @@ namespace BatterieInBarra
         [DllImport("user32.dll")]
         static extern bool UnregisterHotKey(IntPtr finestra, int numero);
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct APPBARDATA
+        {
+            public int cbSize;
+            public IntPtr hWnd;
+            public uint uCallbackMessage;
+            public uint uEdge;
+            public RECT rc;
+            public IntPtr lParam;
+        }
+
+        [DllImport("shell32.dll")]
+        static extern UIntPtr SHAppBarMessage(uint messaggio, ref APPBARDATA dati);
+
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr finestra, int attributo, ref int valore, int grandezza);
 
@@ -93,6 +109,8 @@ namespace BatterieInBarra
         const int WS_EX_TOOLWINDOW = 0x00000080;
         const int WS_EX_NOACTIVATE = 0x08000000;
         const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+        const uint ABM_GETSTATE = 4;
+        const uint ABS_AUTOHIDE = 1;
 
 
         // ----- La barra di Windows -----
@@ -132,7 +150,41 @@ namespace BatterieInBarra
             }
 
             info.SchermoIntero = CeQualcosaASchermoIntero();
+
+            // Barra a scomparsa: quando si nasconde, Windows la sposta quasi tutta fuori dallo schermo
+            // (ne resta visibile una striscia di 1-2 pixel). Le nostre batterie in quel momento
+            // resterebbero sospese sopra le finestre: le nascondiamo finché la barra non torna su.
+            info.AScomparsa = BarraAScomparsa(barra);
+            if (info.AScomparsa)
+            {
+                MONITORINFO schermo = new MONITORINFO();
+                schermo.cbSize = Marshal.SizeOf(typeof(MONITORINFO));
+                if (GetMonitorInfo(MonitorFromWindow(barra, MONITOR_DEFAULTTONEAREST), ref schermo))
+                {
+                    info.Nascosta = !BarraDentroLoSchermo(r, schermo.rcMonitor);
+                }
+            }
             return info;
+        }
+
+        // L'utente ha scelto "Nascondi automaticamente la barra delle applicazioni"?
+        static bool BarraAScomparsa(IntPtr barra)
+        {
+            APPBARDATA dati = new APPBARDATA();
+            dati.cbSize = Marshal.SizeOf(typeof(APPBARDATA));
+            dati.hWnd = barra;
+            ulong stato = (ulong)SHAppBarMessage(ABM_GETSTATE, ref dati);
+            return (stato & ABS_AUTOHIDE) != 0;
+        }
+
+        // La barra è tutta dentro lo schermo? (se ne esce anche un pezzo, è nascosta o sta scorrendo)
+        public static bool BarraDentroLoSchermo(RECT barra, RECT schermo)
+        {
+            const int TOLLERANZA = 1;   // 1 pixel di margine per gli arrotondamenti
+            return barra.Top >= schermo.Top - TOLLERANZA
+                && barra.Bottom <= schermo.Bottom + TOLLERANZA
+                && barra.Left >= schermo.Left - TOLLERANZA
+                && barra.Right <= schermo.Right + TOLLERANZA;
         }
 
         // C'è una finestra a schermo intero davanti? (gioco, video...)
