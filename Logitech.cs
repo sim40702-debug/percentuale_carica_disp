@@ -412,7 +412,7 @@ namespace BatterieInBarra
                 Task scrittura = flusso.WriteAsync(domanda, 0, domanda.Length);
                 if (await Task.WhenAny(scrittura, Task.Delay(ATTESA_RISPOSTA)) != scrittura)
                 {
-                    scrittura.ContinueWith(t => { AggregateException errore = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    _ = scrittura.ContinueWith(t => { AggregateException errore = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
                     return null;
                 }
                 await scrittura;   // se c'è stato un errore, arriva qui
