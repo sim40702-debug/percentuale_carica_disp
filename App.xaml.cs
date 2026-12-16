@@ -49,6 +49,7 @@ namespace BatterieInBarra
         const double LARGHEZZA_VUOTA = 44;               // quando non c'è nessun dispositivo
         const int DURATA_DISSOLVENZA = 350;              // millisecondi
         const int SOGLIA_PROMEMORIA = 30;                // promemoria serale sotto questa %
+        const int TEMPO_MASSIMO_LETTURA = 90;            // secondi: una lettura più lunga è rimasta bloccata
 
         // ----- Variabili -----
         public Impostazioni Opzioni;
@@ -141,12 +142,28 @@ namespace BatterieInBarra
             bool primaVolta = !File.Exists(Path.Combine(Impostazioni.Cartella(), "impostazioni.json"));
 
             Opzioni = Impostazioni.Leggi();
-            Opzioni.Salva();
+            // All'accensione il file può essere bloccato per un attimo (antivirus, OneDrive...):
+            // se non si salva adesso, pazienza, si salverà dopo. L'importante è che l'app parta.
+            try
+            {
+                Opzioni.Salva();
+            }
+            catch (Exception errore)
+            {
+                Registro.Scrivi("Impostazioni non salvate all'avvio: " + errore.Message);
+            }
             Testi.ImpostaLingua(Opzioni.Lingua);   // prima di aprire le finestre
             cronologia = new Cronologia();
             statistiche = new Statistiche();
             Avvisi.Prepara();
-            Opzioni.ApplicaAvvioWindows();
+            try
+            {
+                Opzioni.ApplicaAvvioWindows();
+            }
+            catch (Exception errore)
+            {
+                Registro.Scrivi("Avvio con Windows non impostato: " + errore.Message);
+            }
             ApplicaColori();
 
             if (primaVolta)
@@ -347,7 +364,16 @@ namespace BatterieInBarra
 
             try
             {
-                List<Dispositivo> lista = await Batterie.Leggi();
+                // All'accensione del PC il Bluetooth di Windows a volte non risponde mai:
+                // senza un tempo massimo la lettura resterebbe ferma per sempre e le batterie non si aggiornerebbero più
+                Task<List<Dispositivo>> lettura = Batterie.Leggi();
+                if (await Task.WhenAny(lettura, Task.Delay(TimeSpan.FromSeconds(TEMPO_MASSIMO_LETTURA))) != lettura)
+                {
+                    Registro.Scrivi("Lettura delle batterie bloccata da più di " + TEMPO_MASSIMO_LETTURA + " secondi: riprovo");
+                    _ = lettura.ContinueWith(t => { AggregateException errore = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    return;
+                }
+                List<Dispositivo> lista = await lettura;
                 if (staChiudendo)
                 {
                     return;   // Windows si è spento mentre leggevamo

@@ -20,6 +20,9 @@ namespace BatterieInBarra
         const long OGNI_QUANTO = 2 * 60 * 1000;          // rileggiamo ogni 2 minuti
         const long OGNI_QUANTO_SE_MANCA = 10 * 60 * 1000;  // se non ha la batteria, riproviamo ogni 10 minuti
         const int ATTESA_MASSIMA = 8000;                   // 8 secondi al massimo per dispositivo
+        const long SUBITO_DOPO_AVVIO = 5 * 60 * 1000;      // nei primi 5 minuti il Bluetooth può non essere ancora pronto...
+        const long OGNI_QUANTO_ALL_AVVIO = 30 * 1000;      // ...quindi se non risponde riproviamo ogni 30 secondi
+        static readonly long avvio = Cronologia.Adesso();
 
         // indirizzo -> ultimo valore letto (-1 = non ha il servizio batteria)
         static Dictionary<string, int> valori = new Dictionary<string, int>();
@@ -35,6 +38,10 @@ namespace BatterieInBarra
             if (valori.ContainsKey(indirizzo))
             {
                 long attesa = valori[indirizzo] >= 0 ? OGNI_QUANTO : OGNI_QUANTO_SE_MANCA;
+                if (valori[indirizzo] < 0 && adesso - avvio < SUBITO_DOPO_AVVIO)
+                {
+                    attesa = OGNI_QUANTO_ALL_AVVIO;   // appena acceso il PC: non aspettiamo 10 minuti
+                }
                 if (adesso - quando[indirizzo] < attesa)
                 {
                     return valori[indirizzo];

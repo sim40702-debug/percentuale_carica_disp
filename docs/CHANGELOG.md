@@ -5,6 +5,20 @@ La sezione della versione diventa la descrizione della release su GitHub.
 Per mettere una foto nella release scrivi nella sezione `![descrizione](immagini/nome.png)` (le foto stanno in `docs/immagini`):
 nella release compaiono solo le foto scritte lì.
 
+## 0.5.2 — 16/12/2026 (parte sempre all'accensione del PC)
+- **All'accensione del PC l'app a volte non funzionava**: se il Bluetooth di Windows non era ancora pronto,
+  la lettura delle batterie poteva restare ferma per sempre. Adesso dopo 90 secondi riprova da sola.
+- Appena acceso il PC, i dispositivi Bluetooth Low Energy che non rispondono vengono riprovati ogni 30 secondi
+  (prima si aspettavano 10 minuti).
+- Se all'accensione il file delle impostazioni è bloccato per un attimo (antivirus, OneDrive...), l'app parte lo stesso.
+
+**English**
+- **Sometimes the app didn't work after turning on the PC**: if Windows Bluetooth wasn't ready yet, the battery
+  reading could get stuck forever. Now it retries by itself after 90 seconds.
+- Right after starting the PC, Bluetooth Low Energy devices that don't answer are retried every 30 seconds
+  (before it waited 10 minutes).
+- If the settings file is briefly locked at startup (antivirus, OneDrive...), the app starts anyway.
+
 ## 0.5.1 — 16/12/2026 (correzioni)
 - **Logitech più affidabile**: con la chiavetta, se uno dei posti (1-6) era vuoto la lettura poteva bloccarsi
   per sempre e la batteria non si aggiornava più. Adesso ogni domanda ha un tempo massimo e una lettura bloccata
