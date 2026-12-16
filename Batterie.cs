@@ -300,13 +300,22 @@ ConvertTo-Json -InputObject $lista -Compress
             }
             foreach (LogitechTrovato t in Logitech.Leggi())
             {
-                if (nomiVisti.Contains(t.Nome))
-                {
-                    continue;
-                }
                 if (t.Tipo != "")
                 {
                     Grafica.TipiNoti[t.Nome] = t.Tipo;   // così l'icona è giusta anche se il nome non dice "mouse"
+                }
+                if (nomiVisti.Contains(t.Nome))
+                {
+                    // Già trovato da Windows (Bluetooth): Windows non sa se è in carica, Logitech sì
+                    foreach (Dispositivo d in lista)
+                    {
+                        if (d.Nome == t.Nome && !d.SaSeCarica)
+                        {
+                            d.SaSeCarica = true;
+                            d.InCarica = t.InCarica;
+                        }
+                    }
+                    continue;
                 }
                 nomiVisti.Add(t.Nome);
                 lista.Add(new Dispositivo { Nome = t.Nome, Batteria = t.Batteria, SaSeCarica = true, InCarica = t.InCarica });

@@ -5,6 +5,21 @@ La sezione della versione diventa la descrizione della release su GitHub.
 Per mettere una foto nella release scrivi nella sezione `![descrizione](immagini/nome.png)` (le foto stanno in `docs/immagini`):
 nella release compaiono solo le foto scritte lì.
 
+## 0.5.1 — 16/12/2026 (correzioni)
+- **Logitech più affidabile**: con la chiavetta, se uno dei posti (1-6) era vuoto la lettura poteva bloccarsi
+  per sempre e la batteria non si aggiornava più. Adesso ogni domanda ha un tempo massimo e una lettura bloccata
+  riparte da sola dopo 3 minuti.
+- **Fulmine anche in Bluetooth**: per i Logitech collegati in Bluetooth la batteria la dava Windows e il fulmine
+  non compariva; adesso l'app usa anche lo stato di carica letto dal dispositivo.
+- Le Impostazioni non si chiudono più con un errore se il file delle impostazioni è un po' rovinato.
+
+**English**
+- **More reliable Logitech**: with the receiver, an empty slot (1-6) could block the reading forever and the battery
+  stopped updating. Now every request has a time limit and a stuck reading restarts by itself after 3 minutes.
+- **Charging bolt over Bluetooth too**: for Logitech devices connected over Bluetooth the battery came from Windows
+  and the bolt didn't show; now the app also uses the charging state read from the device.
+- The Settings no longer close with an error if the settings file is slightly damaged.
+
 ## 0.5.0 — 24/11/2026 (Logitech e avvisi per ogni dispositivo)
 - **Mouse e tastiere Logitech**: con la chiavetta Unifying, Bolt o Lightspeed (e in Bluetooth) adesso l'app legge
   la batteria e sa se sono in carica, quindi il fulmine compare subito. Riconosce anche se è un mouse o una tastiera.

@@ -48,6 +48,7 @@ namespace BatterieInBarra
         const long OGNI_QUANTO = 60 * 1000;          // rileggiamo ogni minuto
         const long VALIDITA = 10 * 60 * 1000;        // se un dispositivo dorme, teniamo l'ultima lettura per 10 minuti
         const int ATTESA_RISPOSTA = 500;             // mezzo secondo per ogni risposta
+        const long BLOCCATA = 3 * 60 * 1000;         // una lettura che dura più di 3 minuti è rimasta bloccata
 
         static List<LogitechTrovato> ultimi = new List<LogitechTrovato>();
         static long ultimaLettura = -OGNI_QUANTO;
@@ -80,7 +81,9 @@ namespace BatterieInBarra
 
             lock (lucchetto)
             {
-                if (!staLeggendo && adesso - ultimaLettura >= OGNI_QUANTO)
+                // (se una lettura è rimasta bloccata, dopo 3 minuti ne facciamo partire un'altra)
+                bool bloccata = staLeggendo && adesso - ultimaLettura >= BLOCCATA;
+                if ((!staLeggendo || bloccata) && adesso - ultimaLettura >= OGNI_QUANTO)
                 {
                     staLeggendo = true;
                     ultimaLettura = adesso;
@@ -126,8 +129,13 @@ namespace BatterieInBarra
             lock (lucchetto)
             {
                 // Teniamo anche quelli letti prima che adesso non rispondono (dormono): valgono 10 minuti
+                long adesso = Cronologia.Adesso();
                 foreach (LogitechTrovato vecchio in ultimi)
                 {
+                    if (adesso - vecchio.Quando >= VALIDITA)
+                    {
+                        continue;   // troppo vecchio: lo dimentichiamo
+                    }
                     bool ancoraQui = false;
                     foreach (LogitechTrovato nuovo in nuovi)
                     {
@@ -172,7 +180,9 @@ namespace BatterieInBarra
                 return;
             }
 
-            Canale canale = new Canale(new FileStream(maniglia, FileAccess.ReadWrite, 20, true));
+            // Senza buffer (1): con il buffer il FileStream fa una sola operazione alla volta, e una lettura
+            // rimasta in attesa (dispositivo che non risponde) bloccherebbe per sempre la domanda dopo
+            Canale canale = new Canale(new FileStream(maniglia, FileAccess.ReadWrite, 1, true));
             try
             {
                 List<byte> numeri = new List<byte>();
@@ -398,7 +408,14 @@ namespace BatterieInBarra
                 {
                     domanda[4 + i] = dati[i];
                 }
-                await flusso.WriteAsync(domanda, 0, domanda.Length);
+                // Anche la scrittura ha un tempo massimo (la chiavetta può non accettarla)
+                Task scrittura = flusso.WriteAsync(domanda, 0, domanda.Length);
+                if (await Task.WhenAny(scrittura, Task.Delay(ATTESA_RISPOSTA)) != scrittura)
+                {
+                    scrittura.ContinueWith(t => { AggregateException errore = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    return null;
+                }
+                await scrittura;   // se c'è stato un errore, arriva qui
 
                 // Arrivano anche altri messaggi (es. movimenti): aspettiamo quello giusto, al massimo mezzo secondo
                 long fine = Cronologia.Adesso() + ATTESA_RISPOSTA;
@@ -455,7 +472,7 @@ namespace BatterieInBarra
                 // Se una lettura è ancora in corso, chiudendo dà errore: lo "guardiamo" così non disturba
                 if (letturaInCorso != null)
                 {
-                    letturaInCorso.ContinueWith(Ignora, TaskContinuationOptions.OnlyOnFaulted);
+                    letturaInCorso.ContinueWith(t => { AggregateException errore = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
                 }
                 try
                 {
@@ -464,11 +481,6 @@ namespace BatterieInBarra
                 catch (Exception)
                 {
                 }
-            }
-
-            static void Ignora(Task<int> lettura)
-            {
-                AggregateException errore = lettura.Exception;
             }
         }
     }

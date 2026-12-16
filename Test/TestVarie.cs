@@ -185,6 +185,21 @@ namespace BatterieInBarra.Test
         }
 
         [Fact]
+        public void Impostazioni_con_null_nel_file_non_si_rompono()
+        {
+            Aiuto.CartellaNuova();
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Impostazioni.Cartella(), "impostazioni.json"),
+                "{ \"Nomi\": null, \"Visti\": null, \"Nascosti\": null, \"SoglieDispositivi\": null }");
+
+            Impostazioni opzioni = Impostazioni.Leggi();
+            Assert.NotNull(opzioni.Nomi);
+            Assert.NotNull(opzioni.Visti);
+            Assert.NotNull(opzioni.Nascosti);
+            Assert.NotNull(opzioni.SoglieDispositivi);
+            Assert.Equal("Mouse", opzioni.NomeDi("Mouse"));
+        }
+
+        [Fact]
         public void Logitech_batteria_e_carica()
         {
             // Funzione 0x1004: la percentuale se c'è, altrimenti il livello

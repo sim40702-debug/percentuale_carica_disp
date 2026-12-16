@@ -140,6 +140,7 @@ namespace BatterieInBarra
                 Impostazioni lette = JsonSerializer.Deserialize<Impostazioni>(testo);
                 if (lette != null)
                 {
+                    lette.Sistema();
                     return lette;
                 }
             }
@@ -148,6 +149,20 @@ namespace BatterieInBarra
                 // il file non c'è ancora: usiamo i valori di partenza
             }
             return new Impostazioni();
+        }
+
+        // Se nel file c'è scritto "null" al posto di una lista, rimettiamo una lista vuota
+        // (altrimenti le Impostazioni si chiuderebbero con un errore)
+        public void Sistema()
+        {
+            if (Nomi == null) Nomi = new Dictionary<string, string>();
+            if (Nascosti == null) Nascosti = new List<string>();
+            if (Visti == null) Visti = new List<string>();
+            if (SoglieDispositivi == null) SoglieDispositivi = new Dictionary<string, int>();
+            if (ModelliIcone == null) ModelliIcone = new Dictionary<string, int>();
+            if (IconePersonali == null) IconePersonali = new Dictionary<string, string>();
+            if (UltimoPromemoria == null) UltimoPromemoria = "";
+            if (Lingua == null) Lingua = "auto";
         }
 
         public void Salva()
