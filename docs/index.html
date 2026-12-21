@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batterie in Barra — la batteria dei tuoi dispositivi sulla barra di Windows</title>
+<meta name="description" content="Mini batterie per cuffie, AirPods, tastiera, mouse e controller direttamente sulla barra delle applicazioni di Windows. Gratis e leggera.">
+<meta property="og:title" content="Batterie in Barra">
+<meta property="og:description" content="La batteria di cuffie, AirPods, mouse, tastiere e controller, sempre sotto gli occhi sulla barra di Windows.">
+<meta property="og:image" content="immagini/widget.png">
+<meta name="theme-color" content="#0b0b0d">
+<link rel="icon" type="image/png" href="icona.png">
+<style>
+  :root{
+    --bg:#0b0b0d; --bg2:#121215; --card:#1a1a1e; --card2:#222227; --line:#2c2c32;
+    --text:#f5f5f7; --muted:#9a9aa3; --dim:#6c6c75;
+    --blue:#0a84ff; --green:#30d158; --yellow:#ffd60a; --red:#ff453a;
+    --radius:22px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit}
+  img{max-width:100%;display:block}
+  .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+
+  /* ---------- nav ---------- */
+  nav{position:sticky;top:0;z-index:50;backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);background:rgba(11,11,13,.72);border-bottom:1px solid rgba(255,255,255,.06)}
+  nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:650;text-decoration:none;letter-spacing:-.01em}
+  .brand img{width:28px;height:28px;border-radius:7px}
+  nav .links{display:flex;gap:22px;margin-left:auto;font-size:14px}
+  nav .links a{text-decoration:none;color:var(--muted);transition:color .2s}
+  nav .links a:hover{color:var(--text)}
+  .lang{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .lang button{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;color:var(--muted)}
+  .lang button[aria-pressed="true"]{background:var(--card2);color:var(--text)}
+  .btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;border-radius:999px;padding:14px 26px;font-size:16px;transition:transform .15s, background .2s, box-shadow .2s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.primary{background:var(--blue);color:#fff;box-shadow:0 8px 30px rgba(10,132,255,.35)}
+  .btn.primary:hover{background:#2b95ff}
+  .btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--text)}
+  .btn.small{padding:8px 16px;font-size:14px}
+  .btn svg{width:18px;height:18px}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;padding:96px 0 40px;text-align:center;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-200px -20% auto;height:700px;background:
+      radial-gradient(40% 50% at 30% 40%, rgba(10,132,255,.28), transparent 70%),
+      radial-gradient(35% 45% at 70% 35%, rgba(48,209,88,.18), transparent 70%),
+      radial-gradient(30% 40% at 55% 70%, rgba(255,214,10,.10), transparent 70%);
+    filter:blur(20px);z-index:-1}
+  .hero .appicon{width:104px;height:104px;margin:0 auto 26px;border-radius:24px;box-shadow:0 20px 60px rgba(10,132,255,.4)}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--blue);background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.25);padding:5px 12px;border-radius:999px;margin-bottom:22px}
+  h1{font-size:clamp(40px,7vw,76px);line-height:1.04;letter-spacing:-.035em;margin:0 0 20px;font-weight:750}
+  h1 .grad{background:linear-gradient(90deg,#30d158,#0a84ff 55%,#bf5af2);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:clamp(18px,2.2vw,22px);color:var(--muted);max-width:680px;margin:0 auto 34px}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .meta{margin-top:18px;font-size:13px;color:var(--dim)}
+
+  /* finta barra di Windows */
+  .taskbar-stage{margin:70px auto 0;max-width:980px;perspective:1200px}
+  .desktop{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6);background:
+      linear-gradient(160deg,#1c3b6e 0%,#0f1f3d 40%,#0a0f1d 100%);transform:rotateX(8deg);transform-origin:bottom}
+  .desktop .sky{height:220px;position:relative}
+  .desktop .sky::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 80% at 70% 0%,rgba(120,180,255,.35),transparent 60%)}
+  .taskbar{display:flex;align-items:center;gap:6px;background:rgba(28,28,30,.92);backdrop-filter:blur(20px);height:58px;padding:0 18px;border-top:1px solid rgba(255,255,255,.07)}
+  .tb-start{display:flex;gap:10px;margin-right:auto}
+  .tb-start span{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.08)}
+  .tb-start span:first-child{background:linear-gradient(135deg,#4cc2ff,#0a84ff)}
+  .bat{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:8px;font-size:14.5px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .2s;color:#fff}
+  .bat:hover{background:rgba(255,255,255,.08)}
+  .bat svg.di{width:20px;height:20px}
+  .cell{position:relative;width:30px;height:15px;border:1.6px solid #e8e8ea;border-radius:4.5px;padding:1.6px}
+  .cell::after{content:"";position:absolute;right:-4.5px;top:4px;width:2.6px;height:5px;background:#e8e8ea;border-radius:0 2px 2px 0}
+  .cell i{display:block;height:100%;border-radius:2px;background:var(--green);transition:width 1s ease, background .4s}
+  .cell b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#ffd60a;text-shadow:0 0 2px #000}
+  .tray{display:flex;align-items:center;gap:14px;margin-left:16px;color:#ddd;font-size:13px}
+  .tray .clock{text-align:right;line-height:1.25}
+  .tray svg{width:18px;height:18px}
+  .stage-caption{color:var(--dim);font-size:14px;margin-top:22px}
+
+  /* ---------- sezioni ---------- */
+  section{padding:110px 0}
+  .kicker{color:var(--blue);font-weight:600;font-size:15px;margin-bottom:10px}
+  h2{font-size:clamp(32px,4.6vw,54px);line-height:1.07;letter-spacing:-.03em;margin:0 0 18px;font-weight:720}
+  .sub{color:var(--muted);font-size:19px;max-width:640px;margin:0}
+  .center{text-align:center}
+  .center .sub{margin-inline:auto}
+
+  /* widget showcase */
+  .showcase{display:grid;grid-template-columns:1.05fr 1fr;gap:70px;align-items:center}
+  .shot{border-radius:var(--radius);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+  .shot.glow{position:relative;overflow:visible}
+  .shot.glow::before{content:"";position:absolute;inset:10%;background:radial-gradient(circle,rgba(48,209,88,.35),transparent 70%);filter:blur(60px);z-index:-1}
+  .shot.glow img{border-radius:var(--radius)}
+  .points{list-style:none;padding:0;margin:34px 0 0;display:grid;gap:22px}
+  .points li{display:flex;gap:16px}
+  .points .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+  .points .ic svg{width:22px;height:22px}
+  .points h3{margin:0 0 2px;font-size:17px;font-weight:620}
+  .points p{margin:0;color:var(--muted);font-size:15.5px}
+
+  /* feature grid */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--radius);padding:28px;position:relative;overflow:hidden;transition:transform .25s, border-color .25s}
+  .card:hover{transform:translateY(-4px);border-color:#3a3a42}
+  .card .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:18px}
+  .card .ic svg{width:24px;height:24px}
+  .card h3{margin:0 0 8px;font-size:19px;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--muted);font-size:15.5px}
+  .card.wide{grid-column:span 2}
+  .c-green{background:rgba(48,209,88,.14);color:var(--green)}
+  .c-blue{background:rgba(10,132,255,.14);color:var(--blue)}
+  .c-yellow{background:rgba(255,214,10,.14);color:var(--yellow)}
+  .c-red{background:rgba(255,69,58,.14);color:var(--red)}
+  .c-purple{background:rgba(191,90,242,.14);color:#bf5af2}
+  .c-teal{background:rgba(100,210,255,.14);color:#64d2ff}
+  .kbd{display:inline-block;font:600 13px/1 var(--font);padding:5px 8px;border-radius:7px;background:var(--card2);border:1px solid #3a3a42;border-bottom-width:2px;color:var(--text)}
+
+  /* dispositivi */
+  .devices{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+  .dev{display:flex;gap:18px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .dev .ic{flex:none;width:50px;height:50px;border-radius:14px;background:var(--card2);display:grid;place-items:center}
+  .dev .ic svg{width:26px;height:26px}
+  .dev h3{margin:2px 0 4px;font-size:17px}
+  .dev p{margin:0;color:var(--muted);font-size:14.5px}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--yellow);margin-top:8px}
+
+  /* impostazioni tabs */
+  .tabs{display:flex;justify-content:center;gap:6px;margin:44px auto 34px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;width:max-content;max-width:100%;overflow-x:auto}
+  .tabs button{all:unset;cursor:pointer;padding:9px 20px;border-radius:999px;font-size:15px;font-weight:550;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s}
+  .tabs button[aria-selected="true"]{background:var(--card2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+  .panel{display:none;max-width:900px;margin:0 auto}
+  .panel.on{display:block;animation:fade .45s ease}
+  .panel p.cap{text-align:center;color:var(--muted);margin:22px auto 0;max-width:620px}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* passi */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px;counter-reset:s}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:30px;counter-increment:s}
+  .step::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--blue);font-weight:700;margin-bottom:18px}
+  .step h3{margin:0 0 6px;font-size:19px}
+  .step p{margin:0;color:var(--muted);font-size:15.5px}
+  .req{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:34px}
+  .pill{font-size:14px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+
+  /* faq */
+  .faq{max-width:780px;margin:50px auto 0}
+  details{border-bottom:1px solid var(--line);padding:20px 4px}
+  summary{cursor:pointer;list-style:none;font-weight:600;font-size:18px;display:flex;justify-content:space-between;gap:20px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--muted);font-weight:400;font-size:24px;line-height:1;transition:transform .25s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details p{color:var(--muted);margin:12px 0 0;font-size:16px}
+
+  /* finale */
+  .final{text-align:center;padding:120px 0;position:relative;overflow:hidden}
+  .final::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:500px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(10,132,255,.25),transparent);z-index:-1}
+  .final img{width:84px;height:84px;margin:0 auto 26px;border-radius:20px}
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-size:14px}
+  footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap}
+  footer a{color:var(--muted);text-decoration:none}
+  footer a:hover{color:var(--text)}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease, transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:900px){
+    nav .links{display:none}
+    .showcase{grid-template-columns:1fr;gap:40px}
+    .grid,.devices,.steps{grid-template-columns:1fr 1fr}
+    .card.wide{grid-column:span 2}
+    .desktop{transform:none}
+    .tray,.tb-start{display:none}
+    .taskbar{justify-content:center;overflow-x:auto}
+  }
+  @media (max-width:600px){
+    section{padding:80px 0}
+    .grid,.devices,.steps{grid-template-columns:1fr}
+    .card.wide{grid-column:auto}
+    .bat{padding:6px 4px;font-size:13px;gap:5px}
+    .bat:nth-child(n+5){display:none}
+    .desktop .sky{height:120px}
+    nav .wrap{gap:12px}
+    .brand{font-size:15px}
+    nav .btn.small{padding:7px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- icone riutilizzate -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cuffie" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol>
+    <symbol id="i-airpods" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7.5" cy="7" r="3.6"/><path d="M7.5 10.6V20"/><circle cx="16.5" cy="7" r="3.6"/><path d="M16.5 10.6V20"/></symbol>
+    <symbol id="i-controller" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7h11A4.5 4.5 0 0 1 22 11.5l.4 3.6a2.6 2.6 0 0 1-4.6 2l-1.8-2.1H8l-1.8 2.1a2.6 2.6 0 0 1-4.6-2L2 11.5A4.5 4.5 0 0 1 6.5 7z"/><path d="M7 10v3M5.5 11.5h3"/><circle cx="16" cy="10.6" r=".6" fill="currentColor"/><circle cx="17.8" cy="12.4" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></symbol>
+    <symbol id="i-tastiera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></symbol>
+    <symbol id="i-portatile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+    <symbol id="i-bt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+    <symbol id="i-fulmine" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-campana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-grafico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></symbol>
+    <symbol id="i-orologio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-cuore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+    <symbol id="i-pennello" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.6-.8 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.4-4.5-8.4-10-8.4z"/></symbol>
+    <symbol id="i-frecce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
+    <symbol id="i-piuma" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 12.2a6 6 0 0 0-8.5-8.5L5 10.5V19h8.5z"/><path d="M16 8 2 22M17.5 15H9"/></symbol>
+    <symbol id="i-globo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-scarica" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="icona.png" alt=""> Batterie in Barra</a>
+    <div class="links">
+      <a href="#widget" data-t="nav1">Widget</a>
+      <a href="#funzioni" data-t="nav2">Funzioni</a>
+      <a href="#dispositivi" data-t="nav3">Dispositivi</a>
+      <a href="#installa" data-t="nav4">Installa</a>
+      <a href="#domande" data-t="nav5">Domande</a>
+    </div>
+    <div class="lang" role="group" aria-label="Lingua / Language">
+      <button data-lang="it" aria-pressed="true">IT</button>
+      <button data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="btn primary small dl" href="https://github.com/sim40702-debug/percentuale_carica_disp/releases/latest" data-t="navdl">Scarica</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="appicon" src="icona.png" alt="Icona di Batterie in Barra">
+    <div class="eyebrow" data-t="eyebrow">Per Windows 10 e 11 · Gratis</div>
+    <h1 data-t="h1" data-html>La batteria di tutto,<br><span class="grad">sempre sotto gli occhi.</span></h1>
+    <p class="lead" data-t="lead">Cuffie, AirPods, mouse, tastiere e controller: la loro carica compare in piccole batterie direttamente sulla barra di Windows, accanto all'orologio. Niente più sorprese a metà partita.</p>
+    <div class="cta">
+      <a class="btn primary dl" href="https://github.com/sim40702-debug/percentuale_carica_disp/releases/latest">
+        <svg><use href="#i-scarica"/></svg><span data-t="cta1">Scarica per Windows</span>
+      </a>
+      <a class="btn ghost" href="#widget" data-t="cta2">Scopri come funziona</a>
+    </div>
+    <div class="meta"><span class="ver" data-t="meta">Ultima versione</span> · <span data-t="meta2">italiano, inglese e tedesco · si aggiorna da sola</span></div>
+
+    <div class="taskbar-stage reveal">
+      <div class="desktop">
+        <div class="sky"></div>
+        <div class="taskbar" id="taskbar">
+          <div class="tb-start"><span></span><span></span><span></span><span></span></div>
+          <div class="bat" data-v="80"><svg class="di"><use href="#i-cuffie"/></svg><span class="p">80%</span><div class="cell"><i></i></div></div>
+          <div class="bat" data-v="90"><svg class="di"><use href="#i-airpods"/></svg><span class="p">90%</span><div class="cell"><i></i></div></div>
+          <div class="bat" data-v="65" data-charge><svg class="di"><use href="#i-controller"/></svg><span class="p">65%</span><div class="cell"><i></i><b><svg width="10" height="10"><use href="#i-fulmine"/></svg></b></div></div>
+          <div class="bat" data-v="24"><svg class="di"><use href="#i-mouse"/></svg><span class="p">24%</span><div class="cell"><i></i></div></div>
+          <div class="tray">
+            <svg><use href="#i-wifi"/></svg><svg><use href="#i-volume"/></svg>
+            <div class="clock"><div id="ora">15:40</div><div id="data">23/11/2026</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="stage-caption" data-t="stagecap">Un'anteprima animata: il controller ha il fulmine giallo perché è in carica.</div>
+    </div>
+  </div>
+</header>
+
+<section id="widget">
+  <div class="wrap showcase">
+    <div class="shot glow reveal"><img src="immagini/widget.png" alt="Il widget con cerchi, lista dei dispositivi e tempo stimato" width="720" height="660" loading="lazy"></div>
+    <div class="reveal">
+      <div class="kicker" data-t="wk">Un clic e vedi tutto</div>
+      <h2 data-t="wh">Il widget che ti dice quanto manca.</h2>
+      <p class="sub" data-t="ws">Clicca sulle batterie (o premi <span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">B</span>) e si apre un pannello pulito, in stile Apple.</p>
+      <ul class="points">
+        <li><div class="ic c-green"><svg><use href="#i-orologio"/></svg></div><div><h3 data-t="w1h">Tempo stimato</h3><p data-t="w1p">"Circa 18 h": l'app impara da come usi ogni dispositivo e ti dice quanto durerà ancora.</p></div></li>
+        <li><div class="ic c-blue"><svg><use href="#i-grafico"/></svg></div><div><h3 data-t="w2h">Grafico delle ultime 24 ore</h3><p data-t="w2p">Vedi come è scesa la batteria nel tempo, e quando l'hai ricaricata.</p></div></li>
+        <li><div class="ic c-yellow"><svg><use href="#i-airpods"/></svg></div><div><h3 data-t="w3h">Anche la custodia degli AirPods</h3><p data-t="w3p">Auricolari e custodia, ognuno con la sua percentuale.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="funzioni" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker" data-t="fk">Pensata nei dettagli</div>
+      <h2 data-t="fh">Piccola fuori. Furba dentro.</h2>
+      <p class="sub" data-t="fs">Tutto quello che ti serve per non restare mai a secco, senza appesantire il PC.</p>
+    </div>
+    <div class="grid">
+      <div class="card wide reveal">
+        <div class="ic c-yellow"><svg><use href="#i-fulmine"/></svg></div>
+        <h3 data-t="f1h">Fulmine giallo quando carica</h3>
+        <p data-t="f1p">Per controller, Logitech, AirPods e portatile il fulmine compare subito. Per gli altri dispositivi l'app capisce da sola che stanno caricando quando vede la batteria salire.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-red"><svg><use href="#i-campana"/></svg></div>
+        <h3 data-t="f2h">Avvisi su misura</h3>
+        <p data-t="f2p">Sotto il 10, 20 o 30%, a carica completa, o mai. Una soglia diversa per ogni dispositivo.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-purple"><svg><use href="#i-luna"/></svg></div>
+        <h3 data-t="f3h">Non disturbare</h3>
+        <p data-t="f3p">Niente avvisi di notte né mentre giochi o guardi un film a schermo intero. Arrivano dopo, non si perdono.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-teal"><svg><use href="#i-orologio"/></svg></div>
+        <h3 data-t="f4h">Promemoria serale</h3>
+        <p data-t="f4p">La sera ti ricorda di mettere in carica quello che è sotto il 30%, così domattina è pronto.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-green"><svg><use href="#i-cuore"/></svg></div>
+        <h3 data-t="f5h">Salute della batteria</h3>
+        <p data-t="f5p">Quanto dura in media una carica, quante volte ricarichi al mese, e un avviso se la batteria sta invecchiando.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-blue"><svg><use href="#i-pennello"/></svg></div>
+        <h3 data-t="f6h">Come piace a te</h3>
+        <p data-t="f6p">Tema chiaro o scuro, 3 disegni per ogni icona o la tua immagine, nomi personalizzati e ordine sulla barra.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-purple"><svg><use href="#i-frecce"/></svg></div>
+        <h3 data-t="f7h">Si aggiorna da sola</h3>
+        <p data-t="f7p">Le versioni nuove arrivano in automatico, tenendo impostazioni e cronologia.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-teal"><svg><use href="#i-piuma"/></svg></div>
+        <h3 data-t="f8h">Leggerissima</h3>
+        <p data-t="f8p">Scritta in C# nativo: niente browser nascosti, niente script. Parte con Windows e non la noti.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic c-yellow"><svg><use href="#i-globo"/></svg></div>
+        <h3 data-t="f9h">Tre lingue</h3>
+        <p data-t="f9p">Italiano, inglese e tedesco, anche se Windows è in un'altra lingua.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="dispositivi">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker" data-t="dk">Compatibilità</div>
+      <h2 data-t="dh">Legge più di quanto pensi.</h2>
+      <p class="sub" data-t="ds">Anche dispositivi di cui Windows non ti mostra la batteria.</p>
+    </div>
+    <div class="devices">
+      <div class="dev reveal"><div class="ic"><svg><use href="#i-cuffie"/></svg></div><div><h3 data-t="d1h">Cuffie, mouse e tastiere Bluetooth</h3><p data-t="d1p">Tutti quelli di cui Windows conosce la batteria.</p></div></div>
+      <div class="dev reveal"><div class="ic"><svg><use href="#i-bt"/></svg></div><div><h3 data-t="d2h">Bluetooth Low Energy</h3><p data-t="d2p">Con il servizio batteria standard, anche se Windows non lo mostra.</p></div></div>
+      <div class="dev reveal"><div class="ic"><svg><use href="#i-airpods"/></svg></div><div><h3 data-t="d3h">AirPods e Beats</h3><p data-t="d3p">Auricolari e custodia, letti dai messaggi Bluetooth di Apple.</p><div class="tag"><svg width="12" height="12"><use href="#i-fulmine"/></svg> <span data-t="tagc">fulmine immediato</span></div></div></div>
+      <div class="dev reveal"><div class="ic"><svg><use href="#i-mouse"/></svg></div><div><h3 data-t="d4h">Logitech</h3><p data-t="d4p">Mouse e tastiere con chiavetta Unifying, Bolt o Lightspeed, e in Bluetooth.</p><div class="tag"><svg width="12" height="12"><use href="#i-fulmine"/></svg> <span data-t="tagc">fulmine immediato</span></div></div></div>
+      <div class="dev reveal"><div class="ic"><svg><use href="#i-controller"/></svg></div><div><h3 data-t="d5h">PlayStation e Xbox</h3><p data-t="d5p">Controller PS4 e PS5 (Bluetooth e cavo), controller Xbox (Bluetooth e chiavetta).</p><div class="tag"><svg width="12" height="12"><use href="#i-fulmine"/></svg> <span data-t="tagc">fulmine immediato</span></div></div></div>
+      <div class="dev reveal"><div class="ic"><svg><use href="#i-portatile"/></svg></div><div><h3 data-t="d6h">Il tuo portatile</h3><p data-t="d6p">Se vuoi, anche la batteria del PC, accanto alle altre.</p><div class="tag"><svg width="12" height="12"><use href="#i-fulmine"/></svg> <span data-t="tagc">fulmine immediato</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impostazioni" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker" data-t="ik">Impostazioni</div>
+      <h2 data-t="ih">Ordinata come un'app di sistema.</h2>
+      <p class="sub" data-t="is">Quattro sezioni chiare: Dispositivi, Aspetto, Avvisi e Generale.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="0" data-t="t0">Dispositivi</button>
+      <button role="tab" aria-selected="false" data-tab="1" data-t="t1">Aspetto</button>
+      <button role="tab" aria-selected="false" data-tab="2" data-t="t2">Avvisi</button>
+      <button role="tab" aria-selected="false" data-tab="3" data-t="t3">Lingua</button>
+      <button role="tab" aria-selected="false" data-tab="4" data-t="t4">Menu</button>
+    </div>
+    <div class="panel on"><div class="shot"><img src="immagini/impostazioni.png" alt="Impostazioni: dispositivi" loading="lazy" width="1280" height="840"></div><p class="cap" data-t="p0">Rinomina i dispositivi, cambia l'ordine e scegli quali mostrare sulla barra.</p></div>
+    <div class="panel"><div class="shot"><img src="immagini/icone.png" alt="Impostazioni: icone" loading="lazy" width="1520" height="1120"></div><p class="cap" data-t="p1">Tre disegni per cuffie, controller, mouse e tastiera, oppure carichi la tua immagine.</p></div>
+    <div class="panel"><div class="shot"><img src="immagini/avvisi.png" alt="Impostazioni: avvisi" loading="lazy" width="1520" height="1080"></div><p class="cap" data-t="p2">Una soglia generale e, se vuoi, una diversa per ogni dispositivo.</p></div>
+    <div class="panel"><div class="shot"><img src="immagini/lingua.png" alt="Impostazioni: lingua" loading="lazy" width="1520" height="560"></div><p class="cap" data-t="p3">Italiano, inglese o tedesco, indipendentemente dalla lingua di Windows.</p></div>
+    <div class="panel"><div class="shot" style="max-width:300px;margin:0 auto"><img src="immagini/menu.png" alt="Il menu del tasto destro" loading="lazy" width="480" height="524"></div><p class="cap" data-t="p4">Tasto destro sulle batterie: Aggiorna, Impostazioni, Sposta, Esci.</p></div>
+  </div>
+</section>
+
+<section id="installa">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker" data-t="sk">Installazione</div>
+      <h2 data-t="sh">Pronta in un minuto.</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><h3 data-t="s1h">Scarica</h3><p data-t="s1p" data-html>Prendi <b>BatterieInBarra-Setup.exe</b> dalla pagina delle versioni.</p></div>
+      <div class="step reveal"><h3 data-t="s2h">Installa</h3><p data-t="s2p">Aprilo e segui i passaggi. Parte da sola a ogni accensione del PC.</p></div>
+      <div class="step reveal"><h3 data-t="s3h">Guarda la barra</h3><p data-t="s3p">Le batterie compaiono accanto all'orologio. Clic per il widget, tasto destro per il menu.</p></div>
+    </div>
+    <div class="req reveal">
+      <span class="pill" data-t="r1">Windows 10 (2004+) o 11</span>
+      <span class="pill" data-t="r2">Bluetooth</span>
+      <span class="pill" data-t="r3">Versione portatile senza installazione</span>
+    </div>
+    <div class="cta reveal" style="margin-top:40px">
+      <a class="btn primary dl" href="https://github.com/sim40702-debug/percentuale_carica_disp/releases/latest"><svg><use href="#i-scarica"/></svg><span data-t="cta1">Scarica per Windows</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="domande" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker" data-t="qk">Domande</div>
+      <h2 data-t="qh">Domande frequenti.</h2>
+    </div>
+    <div class="faq">
+      <details class="reveal"><summary data-t="q1">È gratis?</summary><p data-t="a1">Sì, completamente. Niente pubblicità, niente account.</p></details>
+      <details class="reveal"><summary data-t="q2">Il mio dispositivo non compare. Perché?</summary><p data-t="a2">L'app legge la batteria solo dei dispositivi che la comunicano. Controlla che sia collegato e acceso, poi usa "Aggiorna" dal tasto destro. Nelle Impostazioni, in Dispositivi, puoi anche accendere le letture extra (Logitech, servizio batteria Bluetooth, AirPods).</p></details>
+      <details class="reveal"><summary data-t="q3">Perché il fulmine a volte arriva in ritardo?</summary><p data-t="a3">Per cuffie e mouse Bluetooth generici Windows non dice se sono in carica: l'app lo capisce quando vede la percentuale salire. Per controller, Logitech, AirPods e portatile invece è immediato.</p></details>
+      <details class="reveal"><summary data-t="q4">Rallenta il PC o i giochi?</summary><p data-t="a4">No. È un programma nativo molto leggero, e durante i giochi a schermo intero mette in pausa anche gli avvisi.</p></details>
+      <details class="reveal"><summary data-t="q5">E se ho la barra delle applicazioni a scomparsa?</summary><p data-t="a5">Nessun problema: le batterie si nascondono insieme alla barra e tornano quando la barra ricompare.</p></details>
+      <details class="reveal"><summary data-t="q6">Dove salva i dati?</summary><p data-t="a6">Solo sul tuo PC, nella cartella %APPDATA%\BatterieInBarra. Niente viene inviato in giro.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap reveal">
+    <img src="icona.png" alt="">
+    <h2 data-t="endh">Mai più scarico all'improvviso.</h2>
+    <p class="sub" style="margin:0 auto 34px" data-t="ends">Installa Batterie in Barra e tieni d'occhio tutti i tuoi dispositivi da un solo posto.</p>
+    <div class="cta"><a class="btn primary dl" href="https://github.com/sim40702-debug/percentuale_carica_disp/releases/latest"><svg><use href="#i-scarica"/></svg><span data-t="cta1">Scarica per Windows</span></a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Batterie in Barra</span>
+    <span>
+      <a href="https://github.com/sim40702-debug/percentuale_carica_disp/releases" data-t="fo1">Tutte le versioni</a> ·
+      <a href="https://github.com/sim40702-debug/percentuale_carica_disp/blob/main/docs/CHANGELOG.md" data-t="fo2">Novità</a> ·
+      <a href="https://github.com/sim40702-debug/percentuale_carica_disp" data-t="fo3">Codice sorgente</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+const EN = {
+  nav1:"Widget", nav2:"Features", nav3:"Devices", nav4:"Install", nav5:"FAQ", navdl:"Download",
+  eyebrow:"For Windows 10 and 11 · Free",
+  h1:'Every battery,<br><span class="grad">always in sight.</span>',
+  lead:"Headphones, AirPods, mice, keyboards and controllers: their charge shows up as tiny batteries right on the Windows taskbar, next to the clock. No more surprises mid-game.",
+  cta1:"Download for Windows", cta2:"See how it works",
+  meta:"Latest version", meta2:"English, Italian and German · updates itself",
+  stagecap:"An animated preview: the controller has the yellow bolt because it's charging.",
+  wk:"One click shows everything", wh:"The widget that tells you how long is left.",
+  ws:'Click the batteries (or press <span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">B</span>) and a clean, Apple-style panel opens.',
+  w1h:"Estimated time", w1p:"\u201cAbout 18 h\u201d: the app learns how you use each device and tells you how long it will last.",
+  w2h:"24-hour graph", w2p:"See how the battery went down over time, and when you charged it.",
+  w3h:"AirPods case too", w3p:"Earbuds and case, each with its own percentage.",
+  fk:"Thought through", fh:"Small outside. Smart inside.", fs:"Everything you need to never run dry, without slowing down your PC.",
+  f1h:"Yellow bolt while charging", f1p:"For controllers, Logitech, AirPods and laptops the bolt shows up instantly. For other devices the app works it out by itself when it sees the battery going up.",
+  f2h:"Alerts your way", f2p:"Below 10, 20 or 30%, when fully charged, or never. A different threshold for each device.",
+  f3h:"Do not disturb", f3p:"No alerts at night or while you play or watch a full-screen video. They arrive later, never lost.",
+  f4h:"Evening reminder", f4p:"In the evening it reminds you to charge anything below 30%, so it's ready in the morning.",
+  f5h:"Battery health", f5p:"How long a charge lasts on average, how often you charge each month, and a warning if the battery is getting old.",
+  f6h:"Make it yours", f6p:"Light or dark theme, 3 designs for every icon or your own image, custom names and order on the taskbar.",
+  f7h:"Updates itself", f7p:"New versions arrive automatically, keeping your settings and history.",
+  f8h:"Featherweight", f8p:"Native C#: no hidden browsers, no scripts. Starts with Windows and you won't notice it.",
+  f9h:"Three languages", f9p:"English, Italian and German, even if Windows is in another language.",
+  dk:"Compatibility", dh:"It reads more than you'd think.", ds:"Even devices whose battery Windows doesn't show you.",
+  d1h:"Bluetooth headphones, mice and keyboards", d1p:"Every device whose battery Windows knows about.",
+  d2h:"Bluetooth Low Energy", d2p:"With the standard battery service, even if Windows doesn't show it.",
+  d3h:"AirPods and Beats", d3p:"Earbuds and case, read from Apple's Bluetooth messages.",
+  d4h:"Logitech", d4p:"Mice and keyboards with Unifying, Bolt or Lightspeed receivers, and over Bluetooth.",
+  d5h:"PlayStation and Xbox", d5p:"PS4 and PS5 controllers (Bluetooth and cable), Xbox controllers (Bluetooth and dongle).",
+  d6h:"Your laptop", d6p:"If you want, the PC battery too, next to the others.",
+  tagc:"instant bolt",
+  ik:"Settings", ih:"Tidy like a system app.", is:"Four clear sections: Devices, Appearance, Alerts and General.",
+  t0:"Devices", t1:"Appearance", t2:"Alerts", t3:"Language", t4:"Menu",
+  p0:"Rename devices, change their order and choose which ones to show on the taskbar.",
+  p1:"Three designs for headphones, controllers, mice and keyboards, or upload your own image.",
+  p2:"One general threshold and, if you want, a different one for each device.",
+  p3:"English, Italian or German, regardless of the Windows language.",
+  p4:"Right-click the batteries: Refresh, Settings, Move, Exit.",
+  sk:"Installation", sh:"Ready in a minute.",
+  s1h:"Download", s1p:"Get <b>BatterieInBarra-Setup.exe</b> from the releases page.",
+  s2h:"Install", s2p:"Open it and follow the steps. It starts by itself every time you turn on the PC.",
+  s3h:"Look at the taskbar", s3p:"The batteries appear next to the clock. Click for the widget, right-click for the menu.",
+  r1:"Windows 10 (2004+) or 11", r2:"Bluetooth", r3:"Portable version, no install needed",
+  qk:"Questions", qh:"Frequently asked questions.",
+  q1:"Is it free?", a1:"Yes, completely. No ads, no accounts.",
+  q2:"My device doesn't show up. Why?", a2:"The app can only read devices that report their battery. Make sure it's connected and on, then use \u201cRefresh\u201d from the right-click menu. In Settings \u2192 Devices you can also turn on the extra readers (Logitech, Bluetooth battery service, AirPods).",
+  q3:"Why is the bolt sometimes late?", a3:"For generic Bluetooth headphones and mice Windows doesn't say whether they're charging: the app figures it out when it sees the percentage go up. For controllers, Logitech, AirPods and laptops it's instant.",
+  q4:"Does it slow down my PC or games?", a4:"No. It's a very light native program, and during full-screen games it also pauses alerts.",
+  q5:"What if my taskbar auto-hides?", a5:"No problem: the batteries hide together with the taskbar and come back when it shows up.",
+  q6:"Where does it keep its data?", a6:"Only on your PC, in the %APPDATA%\\BatterieInBarra folder. Nothing is sent anywhere.",
+  endh:"Never caught flat again.", ends:"Install Batterie in Barra and keep an eye on all your devices from one place.",
+  fo1:"All versions", fo2:"What's new", fo3:"Source code"
+};
+
+/* ---- lingua ---- */
+const IT = {};
+document.querySelectorAll("[data-t]").forEach(el => { IT[el.dataset.t] = el.innerHTML; });
+let lang = "it";
+function setLang(l){
+  lang = l;
+  const dict = l === "en" ? EN : IT;
+  document.documentElement.lang = l;
+  document.querySelectorAll("[data-t]").forEach(el => {
+    const v = dict[el.dataset.t]; if (v != null) el.innerHTML = v;
+  });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  try { localStorage.setItem("lang", l); } catch(e){}
+  updateVersion();
+}
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+let saved = null; try { saved = localStorage.getItem("lang"); } catch(e){}
+if (saved ? saved === "en" : !/^it/i.test(navigator.language || "")) setLang("en");
+
+/* ---- ultima versione da GitHub ---- */
+let release = null;
+function updateVersion(){
+  if (!release) return;
+  document.querySelectorAll(".ver").forEach(el => el.textContent = (lang === "en" ? "Version " : "Versione ") + release.tag_name.replace(/^v/, ""));
+}
+fetch("https://api.github.com/repos/sim40702-debug/percentuale_carica_disp/releases/latest")
+  .then(r => r.ok ? r.json() : null)
+  .then(j => {
+    if (!j) return;
+    release = j;
+    const setup = (j.assets || []).find(a => /Setup.*\.exe$/i.test(a.name));
+    if (setup) document.querySelectorAll("a.dl").forEach(a => a.href = setup.browser_download_url);
+    updateVersion();
+  }).catch(() => {});
+
+/* ---- finta barra animata ---- */
+const colore = v => v <= 20 ? "var(--red)" : v <= 30 ? "var(--yellow)" : "var(--green)";
+function disegna(el, v){
+  el.dataset.v = v;
+  el.querySelector(".p").textContent = Math.round(v) + "%";
+  const i = el.querySelector(".cell i");
+  i.style.width = Math.max(6, v) + "%";
+  i.style.background = colore(v);
+}
+const bats = [...document.querySelectorAll("#taskbar .bat")];
+bats.forEach(b => disegna(b, +b.dataset.v));
+setInterval(() => {
+  bats.forEach(b => {
+    let v = +b.dataset.v;
+    if (b.hasAttribute("data-charge")) v = v >= 100 ? 40 : v + 1;
+    else v = v <= 12 ? 100 : v - (Math.random() < .35 ? 1 : 0);
+    disegna(b, v);
+  });
+}, 900);
+function orologio(){
+  const d = new Date();
+  document.getElementById("ora").textContent = d.toLocaleTimeString(lang === "en" ? "en-GB" : "it-IT", {hour:"2-digit", minute:"2-digit"});
+  document.getElementById("data").textContent = d.toLocaleDateString(lang === "en" ? "en-GB" : "it-IT");
+}
+orologio(); setInterval(orologio, 10000);
+
+/* ---- schede impostazioni ---- */
+const tabs = document.querySelectorAll(".tabs button"), panels = document.querySelectorAll(".panel");
+tabs.forEach(t => t.addEventListener("click", () => {
+  tabs.forEach(x => x.setAttribute("aria-selected", x === t));
+  panels.forEach((p, i) => p.classList.toggle("on", i == t.dataset.tab));
+}));
+
+/* ---- comparsa allo scorrimento ---- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.12});
+document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el); });
+</script>
+</body>
+</html>

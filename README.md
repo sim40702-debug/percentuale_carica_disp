@@ -2,6 +2,8 @@
 
 # Batterie in Barra
 
+🌐 **Sito:** https://sim40702-debug.github.io/percentuale_carica_disp/
+
 Mini batterie per cuffie, tastiera, mouse e controller Bluetooth **direttamente sulla barra di Windows**,
 a sinistra delle icone vicino all'orologio. Con un clic si apre un widget con cerchi, tempo stimato e grafico
 delle ultime 24 ore.
